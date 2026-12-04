@@ -74,7 +74,8 @@ def discover():
                             "api_key_env": "OPENROUTER_API_KEY", "model": model}
     cfg = os.path.join(HERE, "models.json")
     if os.path.exists(cfg):
-        user = json.load(open(cfg))
+        with open(cfg, encoding="utf-8") as f:
+            user = json.load(f)
         for k, v in user.items():
             if k.startswith("_"):
                 continue
@@ -94,8 +95,9 @@ def call(model, prompt):
             argv = [prompt if a == "{prompt}" else a for a in argv]
             stdin = None
         with tempfile.TemporaryDirectory() as cwd:
-            r = subprocess.run(argv, input=stdin, capture_output=True, text=True,
-                               timeout=TIMEOUT, cwd=cwd, env={**os.environ, **model.get("env", {})})
+            env = {**os.environ, "PYTHONIOENCODING": "utf-8", **model.get("env", {})}
+            r = subprocess.run(argv, input=stdin, capture_output=True, encoding="utf-8",
+                               errors="replace", timeout=TIMEOUT, cwd=cwd, env=env)
         out = r.stdout.strip()
         if r.returncode != 0:
             raise RuntimeError(f"exit {r.returncode}: {(r.stderr or out).strip()[-300:]}")
@@ -142,9 +144,11 @@ def grade(task, out):
         src = code_block(out, "python|py") + "\n\n" + c["tests"] + "\nprint('OK')\n"
         with tempfile.TemporaryDirectory() as d:
             f = os.path.join(d, "t.py")
-            open(f, "w").write(src)
+            with open(f, "w", encoding="utf-8") as source:
+                source.write(src)
             try:
-                r = subprocess.run([sys.executable, "-I", f], capture_output=True, text=True, timeout=20, cwd=d,
+                r = subprocess.run([sys.executable, "-I", "-X", "utf8", f], capture_output=True,
+                                   encoding="utf-8", errors="replace", timeout=20, cwd=d,
                                    env=SAFE_ENV)  # no API keys reach model-written code
             except subprocess.TimeoutExpired:
                 return False, "timeout"
@@ -229,7 +233,8 @@ def main():
     if a.list or not models:
         print("models found:", ", ".join(models) or "none (log into a CLI or set an API key, see README)")
         return
-    tasks = json.load(open(os.path.join(HERE, "tasks.json")))["tasks"]
+    with open(os.path.join(HERE, "tasks.json"), encoding="utf-8") as f:
+        tasks = json.load(f)["tasks"]
     if a.tier:
         tasks = [t for t in tasks if t.get("tier", "basic") == a.tier]
     if a.tasks:
@@ -264,7 +269,8 @@ def main():
             futs.extend(pool.submit(one, m, t, r) for t in tasks for r in range(a.repeat))
         rows = [f.result() for f in futs]
 
-    json.dump(rows, open(os.path.join(outdir, "results.json"), "w"), indent=1, ensure_ascii=False)
+    with open(os.path.join(outdir, "results.json"), "w", encoding="utf-8") as f:
+        json.dump(rows, f, indent=1, ensure_ascii=False)
     # summary: model x task, plus totals and median latency
     tids = [t["id"] for t in tasks]
     lines = ["| model | score | median s | " + " | ".join(tids) + " |",
@@ -283,9 +289,11 @@ def main():
         lines.append(f"| {m} | {score}/{len(mr)} | {med} | " + " | ".join(cells) + " |")
     md = (f"# model-eval {stamp}\n\n" + "\n".join(lines)
           + "\n\n✅ pass · ❌ fail · ⚠️ call error (timeout, auth, rate limit: not a model failure)\n")
-    open(os.path.join(outdir, "summary.md"), "w").write(md)
+    with open(os.path.join(outdir, "summary.md"), "w", encoding="utf-8") as f:
+        f.write(md)
     print("\n" + md + f"\nsaved: {outdir}")
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     main()
