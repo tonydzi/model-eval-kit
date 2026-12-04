@@ -94,6 +94,17 @@ def call(model, prompt):
         if "{prompt}" in argv:
             argv = [prompt if a == "{prompt}" else a for a in argv]
             stdin = None
+            if os.name == "nt":
+                # CreateProcessW allows 32,767 UTF-16 units including the terminator.
+                command = subprocess.list2cmdline(argv)
+                if len(command.encode("utf-16-le", errors="surrogatepass")) >= 32767 * 2:
+                    raise ValueError("prompt too long for a command-line argument on Windows; "
+                                     "use a CLI that reads the prompt from stdin")
+        elif os.name == "nt":
+            # A bare name such as claude does not launch the .cmd shim that which() found.
+            exe = shutil.which(argv[0], path=model.get("env", {}).get("PATH"))
+            if exe:
+                argv[0] = os.path.abspath(exe)
         with tempfile.TemporaryDirectory() as cwd:
             env = {**os.environ, "PYTHONIOENCODING": "utf-8", **model.get("env", {})}
             r = subprocess.run(argv, input=stdin, capture_output=True, encoding="utf-8",
