@@ -90,6 +90,14 @@ def call(model, prompt):
     if model["type"] == "cli":
         argv = list(model["argv"])
         stdin = prompt
+        if os.name == "nt":
+            exe = shutil.which(argv[0], path=model.get("env", {}).get("PATH"))
+            # Batch files pass arguments through cmd.exe. Keep prompt text out of it.
+            if "{prompt}" in argv and (exe or argv[0]).lower().endswith((".cmd", ".bat")):
+                raise ValueError("Windows batch files cannot safely take a prompt argument; "
+                                 "use a CLI that reads the prompt from stdin")
+            if exe:
+                argv[0] = os.path.abspath(exe)
         if "{prompt}" in argv:
             argv = [prompt if a == "{prompt}" else a for a in argv]
             stdin = None
@@ -99,11 +107,6 @@ def call(model, prompt):
                 if len(command.encode("utf-16-le", errors="surrogatepass")) >= 32767 * 2:
                     raise ValueError("prompt too long for a command-line argument on Windows; "
                                      "use a CLI that reads the prompt from stdin")
-        elif os.name == "nt":
-            # A bare name such as claude does not launch the .cmd shim that which() found.
-            exe = shutil.which(argv[0], path=model.get("env", {}).get("PATH"))
-            if exe:
-                argv[0] = os.path.abspath(exe)
         with tempfile.TemporaryDirectory() as cwd:
             r = subprocess.run(argv, input=stdin, capture_output=True, text=True,
                                timeout=TIMEOUT, cwd=cwd, env={**os.environ, **model.get("env", {})})

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "model-eval"
@@ -47,6 +48,18 @@ class TestWindowsCli(unittest.TestCase):
             prompt = next(task["prompt"] for task in tasks if task["id"] == "math_count")
             received = json.loads((root / "provider.json").read_text(encoding="utf-8"))
             self.assertEqual(received, [["-p", "--output-format", "text"], prompt])
+
+    def test_batch_presets_reject_prompt_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name, suffix in (("opencode", ".CMD"), ("cursor", ".bat")):
+                with self.subTest(name=name):
+                    preset = runner.CLI_PRESETS[name]
+                    (Path(directory) / (preset["bin"] + suffix)).touch()
+                    model = {"type": "cli", "argv": preset["argv"], "env": {"PATH": directory}}
+                    with patch("subprocess.run") as launch:
+                        with self.assertRaisesRegex(ValueError, "batch.*stdin"):
+                            runner.call(model, "short prompt")
+                        launch.assert_not_called()
 
     def test_long_prompt_argument_points_to_stdin(self):
         model = {"type": "cli", "argv": [sys.executable, "-c", "print('unused')", "{prompt}"]}
