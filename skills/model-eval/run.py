@@ -217,6 +217,25 @@ def make_needle(seed=7, words=24000, multihop=False):
 
 
 # ---------- main ----------
+def failure_audit(rows, models, tids):
+    """Show raw misses and flag tasks where no model passed a graded attempt."""
+    failed = [r for r in rows if not r["error"] and not r["pass"]]
+    if not failed:
+        return ""
+    lines = ["## Failed answers", ""]
+    for r in failed[:3]:
+        lines.extend([f"{r['model']} / {r['task']}", ""])
+        # Indent untrusted answers as literal Markdown, even when they contain fences.
+        lines.extend("    " + line for line in r["answer"][:400].split("\n"))
+        lines.append("")
+    if len(models) >= 3:
+        for tid in tids:
+            graded = [r for r in rows if r["task"] == tid and not r["error"]]
+            if {r["model"] for r in graded} == set(models) and not any(r["pass"] for r in graded):
+                lines.append(f"SCORER WARNING: {tid} scored 0% across all models. Check the scorer.")
+    return "\n".join(lines) + "\n\n"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true")
@@ -287,7 +306,7 @@ def main():
             cells.append(("✅" if p == len(tr) else "❌" if p == 0 else f"{p}/{len(tr)}")
                          + ("⚠️" if any(r["error"] for r in tr) else ""))
         lines.append(f"| {m} | {score}/{len(mr)} | {med} | " + " | ".join(cells) + " |")
-    md = (f"# model-eval {stamp}\n\n" + "\n".join(lines)
+    md = (f"# model-eval {stamp}\n\n" + failure_audit(rows, models, tids) + "\n".join(lines)
           + "\n\n✅ pass · ❌ fail · ⚠️ call error (timeout, auth, rate limit: not a model failure)\n")
     with open(os.path.join(outdir, "summary.md"), "w", encoding="utf-8") as f:
         f.write(md)
