@@ -44,7 +44,7 @@ python3 run.py --tier hard         # 8 tasks that actually separate models
 python3 run.py --only codex,or-kimi --repeat 3
 ```
 
-Results: `results/<timestamp>/summary.md` (table) and `results.json` (every raw answer).
+Results: `results/<timestamp>/summary.md` (table) and `results.json` (every answer, last 2000 characters of each).
 
 ## What it tests
 

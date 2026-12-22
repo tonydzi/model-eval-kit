@@ -9,7 +9,7 @@
     {
       "name": "model-eval-kit",
       "source": "./",
-      "description": "Code-graded eval skill: discovers your logged-in CLIs and API keys, runs 21 tasks, prints one table plus raw answers.",
+      "description": "Code-graded eval skill: discovers your logged-in CLIs and API keys, runs 21 tasks, prints one table and saves the last 2000 characters of each answer.",
       "version": "1.0.0",
       "author": {
         "name": "Anton Dziatkovskii / Palo Alto AI Research Lab"

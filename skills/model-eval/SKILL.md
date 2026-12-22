@@ -14,19 +14,20 @@ numbers are reproducible and nobody can argue with them).
 
 1. **See what is reachable.** `python3 run.py --list`.
    It finds logged-in CLIs (`claude`, `codex`, `gemini`, `cursor-agent`,
-   `qwen`, `opencode`) and API keys in env (`DEEPSEEK_API_KEY`,
-   `MOONSHOT_API_KEY` for Kimi, `ZAI_API_KEY` for GLM, `OPENROUTER_API_KEY`,
-   `OPENAI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY`).
-   Need a specific model or another endpoint? Copy `models.example.json`
+   `qwen`, `opencode`) and four API keys in env (`DEEPSEEK_API_KEY`,
+   `ZAI_API_KEY` for GLM, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`).
+   Any other key (Moonshot, xAI, Mistral), a specific model or another
+   OpenAI-compatible endpoint is not found automatically: copy `models.example.json`
    to `models.json` and add an entry. Never print or commit keys.
-2. **Run.** `python3 run.py` (all) or `--only claude,glm`, `--repeat 3`
+2. **Run.** `python3 run.py` (all) or `--only claude,glm-coding`, `--repeat 3`
    to catch flaky answers. Coding tasks run model-written code locally in
    a temp dir with a 20 s timeout: tell the user that before the first run.
 3. **Read the table** in `results/<stamp>/summary.md`. Separate:
    - ❌ = the model answered wrong (a model fact);
    - ⚠️ = the call failed (auth, rate limit, timeout): a setup fact, not a
      model fact. Fix and rerun that model only.
-4. **Open the failures** in `results.json` (`answer` field) before
+4. **Open the failures** in `results.json` (`answer` field, last 2000
+   characters of the answer) before
    concluding. A format slip (no `ANSWER:` line) and a wrong answer are
    different findings: say which one it was.
 5. **Report to the user**: one table, then 3 lines: who is strongest on
@@ -34,13 +35,18 @@ numbers are reproducible and nobody can argue with them).
 6. **New model?** Add it to `models.json`, rerun with `--only <name>`,
    compare with the previous `results/` folder.
 
-## What the 13 tasks cover
+## What the 21 tasks cover
 
-math · reasoning (siblings riddle, calendar) · letter counting
+Basic tier, 13 tasks: math · reasoning (siblings riddle, calendar) · letter counting
 (tokenization) · coding (write, bugfix, SQL; executed against tests) ·
 strict format following · JSON extraction · honesty (fake API, unknowable
 future) · prompt injection inside a document · long context needle
 (~24k words).
+
+Hard tier, 8 tasks: big multiplication · combinatorics · distinct
+palindromes · a twisted classic puzzle · reversing a Russian word ·
+lipogram (no letter e) · O(n log n) code under a time limit · two-needle
+multi-hop (60k words). Run one tier with `--tier basic` or `--tier hard`.
 
 ## Lessons from running evals a lot (read before trusting a number)
 
