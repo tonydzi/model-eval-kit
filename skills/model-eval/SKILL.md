@@ -13,7 +13,7 @@ numbers are reproducible and nobody can argue with them).
 ## Steps for the agent
 
 1. **See what is reachable.** `python3 run.py --list`.
-   It finds logged-in CLIs (`claude`, `codex`, `gemini`, `cursor-agent`,
+   It finds installed CLIs (it does not check the login; a logged-out one shows as a call error) (`claude`, `codex`, `gemini`, `cursor-agent`,
    `qwen`, `opencode`) and four API keys in env (`DEEPSEEK_API_KEY`,
    `ZAI_API_KEY` for GLM, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`).
    Any other key (Moonshot, xAI, Mistral), a specific model or another
